@@ -218,9 +218,14 @@ void setupIoT() {
 /**
  * Configura el sensor SHT21
  */
+// shortcut: sin SHT2x conectado se publica un valor simulado para poder seguir el
+// codelab; con el sensor presente no cambia nada. Quitar si siempre hay sensor.
+static bool haySensor = false;
+
 void setupSHT() {
-  if (sht.init()) Serial.print("SHT init(): Exitoso\n");
-  else Serial.print("SHT init(): Fallido\n");
+  haySensor = sht.init();
+  if (haySensor) Serial.print("SHT init(): Exitoso\n");
+  else Serial.print("SHT init(): Fallido; se usaran valores simulados\n");
   sht.setAccuracy(SHTSensor::SHT_ACCURACY_MEDIUM); // soportado solo por el SHT3x
 }
 
@@ -241,6 +246,11 @@ bool measure(SensorData * data) {
         PRINT(" %RH ❖ Temperatura: ");
         PRINTD(data->temperature, 2);
         PRINTLN(" °C");
+        return true;
+    } else if (!haySensor) {
+        data->temperature = 22.0 + (float)(esp_random() % 400) / 100.0;
+        data->humidity    = 45.0 + (float)(esp_random() % 1000) / 100.0;
+        PRINTLN("Sin sensor: valores simulados");
         return true;
     } else {
         Serial.print("Error leyendo la muestra\n");
