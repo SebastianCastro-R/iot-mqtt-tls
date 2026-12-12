@@ -66,9 +66,12 @@ jobs:
     needs: unit-tests
     # Corre en los PR hacia main y tambien al publicar una etiqueta, para que una
     # version pase por la placa justo antes de compilarse, firmarse y publicarse.
+    # Solo PR de este mismo repositorio: el repo es publico y el runner es el PC
+    # de un integrante, de modo que un PR desde un fork correria codigo ajeno ahi.
     if: >-
       vars.HARDWARE_RUNNER == 'true' &&
-      ((github.event_name == 'pull_request' && github.base_ref == 'main') ||
+      ((github.event_name == 'pull_request' && github.base_ref == 'main' &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
        startsWith(github.ref, 'refs/tags/v'))
     # En un PR una prueba fallida en la placa no bloquea el merge; en una
     # etiqueta si bloquea, porque lo siguiente es publicar a toda la flota.
