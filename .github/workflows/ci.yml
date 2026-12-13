@@ -293,8 +293,11 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION }}
 
+      # Solo una etiqueta avisa a la flota. Un push a main sube su binario a dev/
+      # pero no lo anuncia: si no, cada integracion actualizaria las placas antes
+      # de que exista la version.
       - name: Publish MQTT OTA message
-        if: github.event_name == 'push' && env.S3_BUCKET_NAME != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.S3_BUCKET_NAME != ''
         run: |
           pip install 'paho-mqtt==2.2.0'
           python3 scripts/avisar_ota.py
