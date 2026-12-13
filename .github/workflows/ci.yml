@@ -76,7 +76,7 @@ jobs:
     # En un PR una prueba fallida en la placa no bloquea el merge; en una
     # etiqueta si bloquea, porque lo siguiente es publicar a toda la flota.
     continue-on-error: ${{ github.event_name == 'pull_request' }}
-    timeout-minutes: 10      # tope de ejecucion, una vez el runner lo recoge
+    timeout-minutes: 20      # tope de ejecucion, una vez el runner lo recoge
 
     steps:
       - uses: actions/checkout@v4.2.2
@@ -92,6 +92,26 @@ jobs:
         if: runner.os == 'Windows'
         shell: powershell
         run: '& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" test -e esp32-s3-devkitm-1-test'
+
+      # Las pruebas dejan la placa con el firmware de pruebas, que no se conecta
+      # al broker. Se vuelve a grabar el normal para que reciba el aviso OTA que
+      # publica el trabajo siguiente; su version no coincide con ninguna
+      # etiqueta, de modo que la placa si instala la que se anuncie.
+      - name: Restaurar el firmware normal (Windows)
+        if: always() && runner.os == 'Windows'
+        shell: powershell
+        run: '& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32dev -t upload'
+        env:
+          PLATFORMIO_BUILD_FLAGS: '-DFIRMWARE_VERSION=\"banco-pruebas\"'
+          COUNTRY: ${{ secrets.COUNTRY }}
+          STATE: ${{ secrets.STATE }}
+          CITY: ${{ secrets.CITY }}
+          MQTT_SERVER: ${{ secrets.MQTT_SERVER }}
+          MQTT_PORT: ${{ secrets.MQTT_PORT }}
+          MQTT_USER: ${{ secrets.MQTT_USER }}
+          MQTT_PASSWORD: ${{ secrets.MQTT_PASSWORD }}
+          ROOT_CA: ${{ secrets.ROOT_CA }}
+          OTA_PUBLIC_KEY: ${{ secrets.OTA_PUBLIC_KEY || vars.OTA_PUBLIC_KEY }}
 
   # ─── Job 3: Build + OTA deploy ───────────────────────────────────────────
   # Solo corre en main o tags. Requiere que unit-tests haya pasado.
@@ -169,6 +189,9 @@ jobs:
       - name: Build firmware
         run: platformio run
         env:
+          # Sin esto el binario dice ser la version por defecto de libiot.cpp, no
+          # la de la etiqueta, y la placa volveria a instalar el mismo aviso.
+          PLATFORMIO_BUILD_FLAGS: '-DFIRMWARE_VERSION=\"${{ env.FIRMWARE_VERSION }}\"'
           COUNTRY: ${{ secrets.COUNTRY }}
           STATE: ${{ secrets.STATE }}
           CITY: ${{ secrets.CITY }}
