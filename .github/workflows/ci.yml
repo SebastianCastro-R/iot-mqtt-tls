@@ -82,9 +82,16 @@ jobs:
       - uses: actions/checkout@v4.2.2
 
       - name: Run hardware tests
+        if: runner.os != 'Windows'
         run: |
           export PATH="$HOME/.platformio/penv/bin:$PATH"
           pio test -e esp32-s3-devkitm-1-test
+
+      # En Windows el venv de PlatformIO usa Scripts\ y el shell por defecto es PowerShell.
+      - name: Run hardware tests (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: '& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" test -e esp32-s3-devkitm-1-test'
 
   # ─── Job 3: Build + OTA deploy ───────────────────────────────────────────
   # Solo corre en main o tags. Requiere que unit-tests haya pasado.
