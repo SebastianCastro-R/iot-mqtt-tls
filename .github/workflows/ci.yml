@@ -80,6 +80,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0     # la restauracion necesita las etiquetas anteriores
 
       - name: Run hardware tests
         if: runner.os != 'Windows'
@@ -95,12 +97,18 @@ jobs:
 
       # Las pruebas dejan la placa con el firmware de pruebas, que no se conecta
       # al broker. Se vuelve a grabar el normal para que reciba el aviso OTA que
-      # publica el trabajo siguiente. La version que reporta sigue siendo la de
-      # su NVS, que grabar por USB no toca.
+      # publica el trabajo siguiente. Se graba la ultima version publicada antes
+      # de este commit y no el codigo nuevo: el codigo nuevo solo debe llegar por
+      # OTA. La version que reporta sigue siendo la de su NVS, que el USB no toca.
       - name: Restaurar el firmware normal (Windows)
         if: always() && runner.os == 'Windows'
         shell: powershell
-        run: '& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32dev -t upload'
+        run: |
+          $previa = git describe --tags --abbrev=0 --match "v*" "$env:GITHUB_SHA^"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Host "Se restaura la version publicada anterior: $previa"
+          git checkout --quiet $previa
+          & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32dev -t upload
         env:
           COUNTRY: ${{ secrets.COUNTRY }}
           STATE: ${{ secrets.STATE }}
