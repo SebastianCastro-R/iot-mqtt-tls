@@ -76,6 +76,7 @@ void setup() {
   Serial.print("  Firmware Version: ");
   Serial.println(firmwareVersion);
   Serial.println("========================================");
+  Serial.println("== Hola desde la version nueva: cambio de la sustentacion ==");
   Serial.println();
 
   // Antes que nada: en que estado quedo este arranque. Si viene en prueba, hay
