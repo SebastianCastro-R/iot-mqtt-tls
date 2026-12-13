@@ -95,14 +95,13 @@ jobs:
 
       # Las pruebas dejan la placa con el firmware de pruebas, que no se conecta
       # al broker. Se vuelve a grabar el normal para que reciba el aviso OTA que
-      # publica el trabajo siguiente; su version no coincide con ninguna
-      # etiqueta, de modo que la placa si instala la que se anuncie.
+      # publica el trabajo siguiente. La version que reporta sigue siendo la de
+      # su NVS, que grabar por USB no toca.
       - name: Restaurar el firmware normal (Windows)
         if: always() && runner.os == 'Windows'
         shell: powershell
         run: '& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32dev -t upload'
         env:
-          PLATFORMIO_BUILD_FLAGS: '-DFIRMWARE_VERSION=\"banco-pruebas\"'
           COUNTRY: ${{ secrets.COUNTRY }}
           STATE: ${{ secrets.STATE }}
           CITY: ${{ secrets.CITY }}
@@ -189,8 +188,8 @@ jobs:
       - name: Build firmware
         run: platformio run
         env:
-          # Sin esto el binario dice ser la version por defecto de libiot.cpp, no
-          # la de la etiqueta, y la placa volveria a instalar el mismo aviso.
+          # La version que vale es la que la OTA deja en la NVS; esta solo la usa
+          # una placa con la NVS vacia, y asi coincide con la etiqueta.
           PLATFORMIO_BUILD_FLAGS: '-DFIRMWARE_VERSION=\"${{ env.FIRMWARE_VERSION }}\"'
           COUNTRY: ${{ secrets.COUNTRY }}
           STATE: ${{ secrets.STATE }}
